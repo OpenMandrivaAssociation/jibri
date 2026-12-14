@@ -1,0 +1,19 @@
+[Unit]
+Description=Jibri window manager
+After=jibri-xorg.service
+Requires=jibri-xorg.service
+PartOf=jibri.service
+
+[Service]
+Type=simple
+User=jibri
+Group=jibri
+Environment=HOME=/var/lib/jibri
+Environment=DISPLAY=:0
+UnsetEnvironment=WAYLAND_DISPLAY
+ExecStart=/usr/bin/icewm-session
+Restart=on-failure
+SuccessExitStatus=143
+
+[Install]
+WantedBy=jibri.service

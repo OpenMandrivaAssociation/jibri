@@ -1,0 +1,23 @@
+[Unit]
+Description=Jibri virtual screen
+After=network.target
+PartOf=jibri.service
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=jibri
+Group=jibri
+Environment=HOME=/var/lib/jibri
+Environment=DISPLAY=:0
+ExecStartPre=/usr/libexec/jibri-prepare-home
+# XLibre has no installable xf86-video-dummy. Xvfb is the virtual screen.
+# 1920x1080 matches jibri.ffmpeg.resolution. Change both together.
+# The helper adds that RANDR mode before it notifies, so IceWM and Helium
+# start against a 1920x1080 output rather than Xvfb's 1280x1024 default.
+ExecStart=/usr/libexec/jibri-xvfb
+Restart=on-failure
+SuccessExitStatus=143
+
+[Install]
+WantedBy=jibri.service

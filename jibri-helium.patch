@@ -1,0 +1,59 @@
+diff --git a/src/main/kotlin/org/jitsi/jibri/selenium/JibriSelenium.kt b/src/main/kotlin/org/jitsi/jibri/selenium/JibriSelenium.kt
+index f475d1a..fa678c1 100644
+--- a/src/main/kotlin/org/jitsi/jibri/selenium/JibriSelenium.kt
++++ b/src/main/kotlin/org/jitsi/jibri/selenium/JibriSelenium.kt
+@@ -186,6 +186,10 @@ class JibriSelenium(
+     private val stateMachine = SeleniumStateMachine()
+     private var shuttingDown = AtomicBoolean(false)
+     private val chromeOpts: List<String> by config("jibri.chrome.flags".from(Config.configSource))
++    // Distro Chromium (Helium), not Google Chrome. The driver must be the one
++    // built with that browser; Selenium Manager would download Google's.
++    private val chromeBinary: String by config("jibri.chrome.binary".from(Config.configSource))
++    private val chromeDriverBinary: String by config("jibri.chrome.driver".from(Config.configSource))
+     private var callPage: CallPage
+ 
+     /**
+@@ -205,10 +209,14 @@ class JibriSelenium(
+         // chromedriver exits immediately (exit value 1) if it cannot open its log file, so make
+         // sure the parent directory exists.
+         chromeDriverLogFile.parentFile?.mkdirs()
++        // Set before the service is built so Selenium Manager does not run.
++        System.setProperty("webdriver.chrome.driver", chromeDriverBinary)
+         val chromeOptions = ChromeOptions()
++        chromeOptions.setBinary(chromeBinary)
+         chromeOptions.addArguments(chromeOpts)
+         chromeOptions.addArguments(jibriSeleniumOptions.extraChromeCommandLineFlags)
+         val chromeDriverService = ChromeDriverService.Builder()
++            .usingDriverExecutable(File(chromeDriverBinary))
+             .withEnvironment(mapOf("DISPLAY" to jibriSeleniumOptions.display))
+             .withLogFile(chromeDriverLogFile)
+             .build()
+diff --git a/src/main/resources/reference.conf b/src/main/resources/reference.conf
+index 7f0c65f..83ca871 100644
+--- a/src/main/resources/reference.conf
++++ b/src/main/resources/reference.conf
+@@ -178,14 +178,22 @@ jibri {
+     use-external-api = false
+   }
+   chrome {
+-    // The flags which will be passed to chromium when launching
++    // Helium is the distro Chromium. Google Chrome is not used.
++    // chromedriver must be the one built with that same browser.
++    binary = "/usr/bin/helium"
++    driver = "/usr/bin/chromedriver"
++    // The flags which will be passed to chromium when launching.
++    // ozone-platform=x11 keeps the window on the virtual X screen that ffmpeg grabs.
+     flags = [
+       "--use-fake-ui-for-media-stream",
+       "--start-maximized",
+       "--kiosk",
+       "--enabled",
+       "--autoplay-policy=no-user-gesture-required",
+-      "--disable-infobars"
++      "--disable-infobars",
++      "--ozone-platform=x11",
++      "--no-first-run",
++      "--no-default-browser-check"
+     ]
+   }
+   stats {

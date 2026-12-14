@@ -1,0 +1,50 @@
+#!/bin/bash
+# Xvfb's RANDR output stays at 1280x1024 unless a mode is added, so a
+# maximized browser only covers that corner of a 1920x1080 framebuffer.
+# The mode name is the bare size. That is what Jibri passes to
+# xrandr --mode when jibri.screen.xrandr-enabled is turned on.
+set -euo pipefail
+
+display="${DISPLAY:-:0}"
+width=1920
+height=1080
+
+/usr/bin/Xvfb "$display" -screen 0 "${width}x${height}x24" -nolisten tcp &
+pid=$!
+cleanup() {
+	status=$?
+	kill -TERM "$pid" 2>/dev/null || true
+	wait "$pid" 2>/dev/null || true
+	exit "$status"
+}
+trap cleanup EXIT
+export DISPLAY="$display"
+
+ready=0
+for _ in $(seq 1 50); do
+	if xrandr >/dev/null 2>&1; then
+		ready=1
+		break
+	fi
+	if ! kill -0 "$pid" 2>/dev/null; then
+		wait "$pid"
+		exit $?
+	fi
+	sleep 0.1
+done
+if [ "$ready" -ne 1 ]; then
+	echo "Xvfb did not accept connections on $display" >&2
+	kill -TERM "$pid" 2>/dev/null || true
+	wait "$pid" || true
+	exit 1
+fi
+
+# Timings from `cvt 1920 1080`.
+xrandr --newmode "1920x1080" 173.00 1920 2048 2248 2576 1080 1083 1088 1120 -hsync +vsync
+xrandr --addmode screen 1920x1080
+xrandr --output screen --mode 1920x1080
+
+if [ -n "${NOTIFY_SOCKET:-}" ]; then
+	systemd-notify --ready
+fi
+wait "$pid"

@@ -1,0 +1,11 @@
+#!/bin/bash
+# Give the jibri user the ALSA loopback config and a quiet window manager.
+set -euo pipefail
+home="${HOME:-/var/lib/jibri}"
+mkdir -p "$home/.icewm" "$home/recordings"
+if [ ! -e "$home/.asoundrc" ]; then
+	cp /usr/share/jibri/asoundrc "$home/.asoundrc"
+fi
+if [ ! -e "$home/.icewm/preferences" ]; then
+	cp /usr/share/jibri/icewm.preferences "$home/.icewm/preferences"
+fi

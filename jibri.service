@@ -1,0 +1,24 @@
+[Unit]
+Description=Jibri recording and streaming
+Documentation=https://jitsi.github.io/handbook/docs/devops-guide/devops-guide-quickstart
+After=network-online.target jibri-xorg.service jibri-icewm.service
+Wants=network-online.target
+Requires=jibri-xorg.service jibri-icewm.service
+
+[Service]
+Type=simple
+User=jibri
+Group=jibri
+Environment=HOME=/var/lib/jibri
+Environment=DISPLAY=:0
+UnsetEnvironment=WAYLAND_DISPLAY
+ExecStartPre=/usr/libexec/jibri-prepare-home
+ExecStart=/usr/share/jibri/jibri-launch.sh
+ExecStop=/usr/share/jibri/jibri-graceful-shutdown.sh
+ExecReload=/usr/share/jibri/jibri-reload.sh
+Restart=on-failure
+SuccessExitStatus=143 255
+# Chrome's sandbox needs to raise its own privileges. NoNewPrivileges breaks it.
+
+[Install]
+WantedBy=multi-user.target

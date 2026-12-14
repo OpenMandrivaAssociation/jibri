@@ -1,0 +1,5 @@
+#!/bin/bash
+# Jibri runs this after a recording is written. The file is already in the
+# session directory under /var/lib/jibri/recordings. Replace this script to
+# move or publish it.
+exit 0
